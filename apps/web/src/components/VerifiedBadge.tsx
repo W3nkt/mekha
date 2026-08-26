@@ -15,6 +15,19 @@ const formatVerifiedDate = (value: string) =>
     day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Vientiane",
   }).format(new Date(value)).replaceAll("/", "-");
 
+export function VerifiedSealMark({ className = "" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" role="img" aria-label="Mekha verified seller">
+      <circle cx="50" cy="50" r="48" fill="#173c35" />
+      <circle cx="50" cy="50" r="41" fill="#d7a928" />
+      <circle cx="50" cy="50" r="36" fill="#fffef9" />
+      <path d="M50 22 67 29v14c0 14-7 25-17 31-10-6-17-17-17-31V29z" fill="#173c35" />
+      <path d="m41 43 6 6 12-14" fill="none" stroke="#f6c94b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="50" y="84" textAnchor="middle" fill="#173c35" fontFamily="Arial, sans-serif" fontSize="8" fontWeight="800" letterSpacing="1">MEKHA</text>
+    </svg>
+  );
+}
+
 export function VerifiedBadge({ shopName, verifiedAt, profileUrl }: VerifiedBadgeProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const pathId = useId().replaceAll(":", "");

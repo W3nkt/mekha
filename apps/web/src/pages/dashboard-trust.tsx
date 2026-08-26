@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 import {
   Check,
   Clipboard,
-  Download,
   ShieldCheck,
   ShieldQuestion,
 } from "lucide-react";
+import type { SellerDashboardProfile } from "@mekha/types";
 
 import { apiRequest, ApiError } from "../lib/api";
 import { supabase } from "../lib/supabase";
+import { VerifiedBadge } from "../components/VerifiedBadge";
 
 type Badge = {
   status: string;
@@ -44,6 +45,7 @@ export function DashboardTrustPage() {
   const [badge, setBadge] = useState<Badge | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [seller, setSeller] = useState<SellerDashboardProfile | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -52,10 +54,11 @@ export function DashboardTrustPage() {
       if (!session)
         return navigate("/login?return=/dashboard/trust", { replace: true });
       try {
-        const me = await apiRequest<{ data: { id: string } }>(
+        const me = await apiRequest<{ data: SellerDashboardProfile }>(
           "/v1/sellers/me",
           { headers: { Authorization: `Bearer ${session.access_token}` } },
         );
+        setSeller(me.data);
         const result = await apiRequest<{ data: Badge }>(
           `/v1/sellers/${me.data.id}/badge`,
         );
@@ -77,10 +80,10 @@ export function DashboardTrustPage() {
     window.setTimeout(() => setCopied(false), 1800);
   }
 
-  const status = badge
-    ? (statusContent[badge.status] ?? statusContent.unverified)
+  const status = seller
+    ? (statusContent[seller.verification_status] ?? statusContent.unverified)
     : statusContent.unverified;
-  const isVerified = badge?.status === "verified";
+  const isVerified = seller?.verification_status === "verified";
 
   return (
     <main className="page-enter trust-page">
@@ -136,18 +139,18 @@ export function DashboardTrustPage() {
                 <h2>ປ້າຍຮັບຮອງຮ້ານ</h2>
                 <p>ນຳໄປໃຊ້ໃນໜ້າຮ້ານ ຫຼື ໂພສຂາຍສິນຄ້າ</p>
               </div>
-              <a
-                className="mk-button mk-button--primary mk-button--nowrap"
-                href={badge.badge_image_url}
-                download
-              >
-                <Download size={17} aria-hidden="true" />
-                ດາວໂຫຼດ PNG
-              </a>
             </div>
-            <div className="trust-badge-preview">
-              <img src={badge.badge_image_url} alt="ປ້າຍຮັບຮອງຮ້ານຈາກ Mekha" />
-            </div>
+            {isVerified && seller?.verified_at ? (
+              <VerifiedBadge
+                shopName={seller.business_name_lao || seller.business_name}
+                verifiedAt={seller.verified_at}
+                profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
+              />
+            ) : (
+              <p className="dashboard-share__placeholder">
+                The Mekha verified badge becomes available after identity and business verification are approved.
+              </p>
+            )}
           </section>
 
           <section className="trust-embed-section">

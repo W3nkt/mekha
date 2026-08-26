@@ -13,7 +13,7 @@ import type { SellerDashboardChecklist, SellerDashboardProfile } from "@mekha/ty
 
 import { ApiError, apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
-import { VerifiedBadge } from "../components/VerifiedBadge";
+import { VerifiedBadge, VerifiedSealMark } from "../components/VerifiedBadge";
 import { supabase } from "../lib/supabase";
 import { getVerification } from "./seller-profile";
 
@@ -225,6 +225,9 @@ export function SellerDashboardPage() {
   return (
     <article className="page-enter dashboard-page">
       <header className="profile-identity">
+        {seller.verification_status === "verified" && (
+          <VerifiedSealMark className="profile-verified-seal" />
+        )}
         <div className="profile-avatar">
           <SellerAvatar logoUrl={seller.logo_url} />
         </div>

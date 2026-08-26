@@ -11,6 +11,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
+import { VerifiedSealMark } from "../components/VerifiedBadge";
 
 export const detectSellerSearchType = (query: string): SellerSearch["type"] => {
   const value = query.trim();
@@ -27,9 +28,11 @@ const cautionLabels = {
 } as const;
 
 function SellerCard({ seller }: { seller: SellerSearchResult }) {
-  const verified = seller.verification_status === "verified";
+  const verified =
+    seller.verification_status === "verified" || Boolean(seller.verified_at);
   return (
     <Link className="seller-card" to={`/seller/${seller.id}`}>
+      {verified && <VerifiedSealMark className="seller-card__verified-seal" />}
       <div className="seller-logo" aria-hidden="true">
         <SellerAvatar logoUrl={seller.logo_url} iconSize={24} />
       </div>

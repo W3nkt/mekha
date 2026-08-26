@@ -52,6 +52,7 @@ export const SellerSearchResultSchema = z.object({
   province: z.string().nullable(),
   logo_url: z.string().nullable(),
   verification_status: z.string(),
+  verified_at: z.string().nullable(),
   verified_order_count: z.number().int().nonnegative(),
   caution_level: z.enum(["low", "medium", "high", "insufficient_information"]),
 });

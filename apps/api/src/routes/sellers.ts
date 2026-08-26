@@ -179,14 +179,22 @@ sellersRoute.get("/me", requireAuth, async (context) => {
   )
     return apiError(context, 500, "INTERNAL_ERROR", "ໂຫລດແດຊບອດບໍ່ສຳເລັດ");
 
+  const verifiedAt =
+    verifications.data
+      ?.filter((item) => item.status === "approved" && item.reviewed_at)
+      .map((item) => item.reviewed_at as string)
+      .sort()
+      .at(-1) ?? null;
+
   return context.json({
     data: {
       ...seller,
+      verification_status: verifiedAt ? "verified" : seller.verification_status,
       subscription_plan: subscription.data?.plan ?? "free",
       checklist: {
         profile_created: true,
         verification_submitted: (verifications.data?.length ?? 0) > 0,
-        verification_approved: seller.verification_status === "verified",
+        verification_approved: Boolean(verifiedAt),
         first_order_created: (anyOrders.count ?? 0) > 0,
       },
       stats: {
@@ -195,12 +203,7 @@ sellersRoute.get("/me", requireAuth, async (context) => {
         mtd_revenue: 0,
         total_customers: customers.count ?? 0,
       },
-      verified_at:
-        verifications.data
-          ?.filter((item) => item.status === "approved" && item.reviewed_at)
-          .map((item) => item.reviewed_at as string)
-          .sort()
-          .at(-1) ?? null,
+      verified_at: verifiedAt,
     },
   });
 });
@@ -824,7 +827,7 @@ sellersRoute.get("/search", async (context) => {
   if (profiles.length === 0) return context.json({ data: [] });
 
   const sellerIds = profiles.map(({ id }) => id);
-  const [ordersResponse, risksResponse] = await Promise.all([
+  const [ordersResponse, risksResponse, verificationsResponse] = await Promise.all([
     supabase
       .from("orders")
       .select("seller_id")
@@ -836,9 +839,15 @@ sellersRoute.get("/search", async (context) => {
       .in("seller_id", sellerIds)
       .eq("is_active", true)
       .eq("status", "active"),
+    supabase
+      .from("seller_verifications")
+      .select("seller_id,status,reviewed_at")
+      .in("seller_id", sellerIds)
+      .eq("status", "approved")
+      .not("reviewed_at", "is", null),
   ]);
 
-  if (ordersResponse.error || risksResponse.error) {
+  if (ordersResponse.error || risksResponse.error || verificationsResponse.error) {
     return apiError(context, 500, "INTERNAL_ERROR", "Seller trust data failed");
   }
 
@@ -850,6 +859,16 @@ sellersRoute.get("/search", async (context) => {
     );
   }
   const caution = new Map<string, CautionLevel>();
+  const verifiedAt = new Map<string, string>();
+  for (const verification of verificationsResponse.data ?? []) {
+    if (
+      verification.reviewed_at &&
+      (!verifiedAt.has(verification.seller_id) ||
+        verification.reviewed_at > (verifiedAt.get(verification.seller_id) ?? ""))
+    ) {
+      verifiedAt.set(verification.seller_id, verification.reviewed_at);
+    }
+  }
   for (const risk of risksResponse.data ?? []) {
     const next: CautionLevel =
       risk.severity === "critical"
@@ -871,6 +890,7 @@ sellersRoute.get("/search", async (context) => {
     data: profiles.map((profile) => ({
       ...profile,
       verified_order_count: orderCounts.get(profile.id) ?? 0,
+      verified_at: verifiedAt.get(profile.id) ?? null,
       caution_level: caution.get(profile.id) ?? "insufficient_information",
     })),
   });

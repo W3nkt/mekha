@@ -15,7 +15,6 @@ import {
   MapPin,
   QrCode,
   Share2,
-  ShieldCheck,
   ShoppingBag,
   Star,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { ApiError, apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
+import { VerifiedBadge, VerifiedSealMark } from "../components/VerifiedBadge";
 
 const cautionCopy = {
   low: "ຕ່ຳ",
@@ -193,6 +193,9 @@ export function SellerProfilePage() {
   return (
     <article className="page-enter seller-profile-page">
       <header className="profile-identity">
+        {seller.verification_status === "verified" && (
+          <VerifiedSealMark className="profile-verified-seal" />
+        )}
         <div className="profile-avatar">
           <SellerAvatar logoUrl={seller.logo_url} />
         </div>
@@ -267,7 +270,6 @@ export function SellerProfilePage() {
         <div className="profile-share-actions">
           <a className="profile-share-action profile-share-action--facebook" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`} target="_blank" rel="noreferrer"><SiFacebook aria-hidden="true" /><span>Facebook</span></a>
           <a className="profile-share-action profile-share-action--whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer"><SiWhatsapp aria-hidden="true" /><span>WhatsApp</span></a>
-          <a className="profile-share-action" href={`https://mekha-api.wen-kt2020.workers.dev/v1/sellers/${seller.id}/og-image`} download={`mekha-seller-${seller.id}-badge.png`}><ShieldCheck size={20} /><span>Trust badge</span></a>
           {!qrCode && <button className="profile-share-action" type="button" onClick={() => void createQr()}><QrCode size={20} /><span>ສ້າງ QR Code</span></button>}
         </div>
         {qrCode && (
@@ -278,6 +280,13 @@ export function SellerProfilePage() {
               <span>ດາວໂຫລດ QR Code</span>
             </button>
           </div>
+        )}
+        {seller.verification_status === "verified" && seller.verified_at && (
+          <VerifiedBadge
+            shopName={seller.business_name_lao || seller.business_name}
+            verifiedAt={seller.verified_at}
+            profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
+          />
         )}
       </section>
 
