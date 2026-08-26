@@ -334,9 +334,14 @@ p {
   object-fit: cover;
 }
 .nav-item.is-active {
-  color: var(--brand-900);
-  background: #e7edf0;
+  color: #fff;
+  background: #237a57;
+  box-shadow: 0 7px 16px rgb(24 104 74 / 24%);
   transform: translateY(-1px);
+}
+.nav-item.is-active .nav-avatar {
+  color: #fff;
+  background: rgb(255 255 255 / 18%);
 }
 .login-page {
   max-width: 500px;
@@ -583,9 +588,76 @@ p {
 .mk-address span {
   color: #64748b;
 }
-.mk-address a {
-  color: var(--brand-900);
-  font-weight: 700;
+.mk-address__map {
+  position: relative;
+  display: block;
+  min-height: 220px;
+  margin-top: 14px;
+  overflow: hidden;
+  color: #fff;
+  background: #dce8df;
+  border: 1px solid #cad9ce;
+  border-radius: 14px;
+  box-shadow: 0 8px 22px rgb(23 60 53 / 10%);
+  text-decoration: none;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.mk-address__map:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgb(23 60 53 / 16%);
+}
+.mk-address__map:has(.mk-address__map-link:focus-visible) {
+  outline: 3px solid rgb(215 169 40 / 55%);
+  outline-offset: 3px;
+}
+.mk-address__map-link {
+  position: absolute;
+  inset: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.mk-address__map iframe {
+  display: block;
+  width: 100%;
+  height: 220px;
+  border: 0;
+  pointer-events: none;
+}
+.mk-address__map-action {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  color: #fff !important;
+  font-size: 14px;
+  font-weight: 800;
+  background: #174c3a;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 24%);
+}
+.mk-address__map-action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mk-address__map-link small {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 8px;
+  color: #33463f;
+  font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgb(255 255 255 / 88%);
+  border-radius: 6px;
+  backdrop-filter: blur(6px);
 }
 .mk-bottom-nav {
   width: 100%;
@@ -1282,6 +1354,35 @@ p {
   align-items: center;
   gap: 20px;
   padding: 30px 0;
+}
+.shop-location-public__map {
+  position: relative;
+  display: block;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.shop-location-public__map iframe {
+  display: block;
+  width: 100%;
+  height: 280px;
+  border: 0;
+  pointer-events: none;
+}
+.shop-location-public__map > span {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px;
+  color: #fff;
+  font-weight: 800;
+  background: #174c3a;
+  border-radius: 999px;
+  box-shadow: 0 7px 18px rgb(0 0 0 / 22%);
 }
 
 .profile-sharing {
@@ -2065,6 +2166,49 @@ p {
   min-height: 80px;
   resize: vertical;
 }
+.shop-photo-editor {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--neutral-300);
+}
+.shop-photo-editor__preview {
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--brand-100);
+}
+.shop-photo-editor__preview > * { width: 100%; height: 100%; }
+.shop-photo-editor p,
+.shop-location-editor p { margin: 3px 0 10px; color: #64748b; font-size: 13px; }
+.shop-photo-editor label { cursor: pointer; }
+.shop-photo-editor input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.shop-location-editor {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--neutral-100);
+  border-radius: 14px;
+}
+.shop-location-editor__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.shop-location-editor__coordinates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.shop-location-editor iframe {
+  width: 100%;
+  height: 240px;
+  border: 0;
+  border-radius: 10px;
+}
 .dashboard-edit-form-actions {
   grid-column: 1 / -1;
   display: flex;
@@ -2159,6 +2303,9 @@ p {
   .dashboard-edit-form {
     grid-template-columns: 1fr;
   }
+  .shop-location-editor__heading,
+  .shop-photo-editor { align-items: stretch; flex-direction: column; }
+  .shop-location-editor__coordinates { grid-template-columns: 1fr; }
   .dashboard-checklist__step {
     align-items: flex-start;
   }

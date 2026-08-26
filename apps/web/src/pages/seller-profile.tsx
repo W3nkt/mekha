@@ -15,6 +15,7 @@ import {
   MapPin,
   QrCode,
   Share2,
+  ShieldCheck,
   ShoppingBag,
   Star,
 } from "lucide-react";
@@ -242,6 +243,26 @@ export function SellerProfilePage() {
         </div>
       </section>
 
+      {(seller.shop_address || (seller.shop_lat !== null && seller.shop_lng !== null)) && (
+        <section className="profile-section shop-location-public">
+          <p className="eyebrow">Visit the shop</p>
+          <h2>Shop location</h2>
+          {seller.shop_address && <p>{seller.shop_address}</p>}
+          {seller.opening_hours && <p className="muted-copy">{seller.opening_hours}</p>}
+          {seller.shop_lat !== null && seller.shop_lng !== null && (
+            <a
+              className="shop-location-public__map"
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${seller.shop_lat},${seller.shop_lng}`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <iframe title="Shop location map" loading="lazy" tabIndex={-1} src={`https://maps.google.com/maps?q=${encodeURIComponent(`${seller.shop_lat},${seller.shop_lng}`)}&z=16&output=embed`} />
+              <span><MapPin size={17} /> Get directions</span>
+            </a>
+          )}
+        </section>
+      )}
+
       <section className="profile-section">
         <div className="profile-section__heading">
           <div>
@@ -361,6 +382,11 @@ export function SellerProfilePage() {
               <Clock3 size={18} /> TikTok <ExternalLink size={13} />
             </a>
           )}
+          {seller.instagram_url && <a href={seller.instagram_url} target="_blank" rel="noreferrer"><Globe2 size={18} /> Instagram <ExternalLink size={13} /></a>}
+          {seller.whatsapp_url && <a href={seller.whatsapp_url} target="_blank" rel="noreferrer"><Globe2 size={18} /> WhatsApp <ExternalLink size={13} /></a>}
+          {seller.website_url && <a href={seller.website_url} target="_blank" rel="noreferrer"><Globe2 size={18} /> Website <ExternalLink size={13} /></a>}
+          {seller.etrust_url && <a href={seller.etrust_url} target="_blank" rel="noreferrer"><ShieldCheck size={18} /> E-Trust {seller.etrust_id || "profile"} <ExternalLink size={13} /></a>}
+          {seller.public_email && <a href={`mailto:${seller.public_email}`}><Globe2 size={18} /> {seller.public_email}</a>}
         </div>
       </footer>
     </article>

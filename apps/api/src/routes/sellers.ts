@@ -4,6 +4,7 @@ import {
   CreateSellerSchema,
   SellerExportSchema,
   SellerSearchSchema,
+  SellerLogoUploadSchema,
   SubmitVerificationSchema,
   UpdateSellerSchema,
   VerificationUploadSchema,
@@ -131,7 +132,7 @@ sellersRoute.post("/", requireAuth, async (context) => {
 });
 
 const dashboardProfileFields =
-  "id,business_name,business_name_lao,description,province,district,logo_url,facebook_url,tiktok_url,verification_status,created_at" as const;
+  "id,business_name,business_name_lao,description,province,district,logo_url,etrust_id,etrust_url,facebook_url,tiktok_url,instagram_url,whatsapp_url,website_url,public_email,shop_address,opening_hours,shop_lat,shop_lng,verification_status,created_at" as const;
 
 sellersRoute.get("/me", requireAuth, async (context) => {
   const supabase = createSupabaseClient(context.env);
@@ -270,6 +271,32 @@ sellersRoute.patch("/:id", requireAuth, async (context) => {
     return apiError(context, 500, "INTERNAL_ERROR", "ບັນທຶກປະຫວັດບໍ່ສຳເລັດ");
 
   return context.json({ data: updated });
+});
+
+sellersRoute.post("/:id/logo-upload", requireAuth, async (context) => {
+  const parsed = SellerLogoUploadSchema.safeParse(
+    await context.req.json().catch(() => null),
+  );
+  if (!parsed.success)
+    return apiError(context, 400, "BAD_REQUEST", "Invalid shop photo type");
+  const { sellerId, supabase, seller, error: ownerError } = await ownedSeller(context);
+  if (ownerError)
+    return apiError(context, 500, "INTERNAL_ERROR", "Seller lookup failed");
+  if (!seller)
+    return apiError(context, 403, "FORBIDDEN", "You cannot manage this shop");
+  const extension = parsed.data.mime_type === "image/png"
+    ? "png"
+    : parsed.data.mime_type === "image/webp"
+      ? "webp"
+      : "jpg";
+  const path = `${sellerId}/profile-${crypto.randomUUID()}.${extension}`;
+  const { data, error } = await supabase.storage
+    .from("seller-assets")
+    .createSignedUploadUrl(path);
+  if (error)
+    return apiError(context, 500, "INTERNAL_ERROR", "Shop photo upload could not be created");
+  const { publicUrl } = supabase.storage.from("seller-assets").getPublicUrl(path).data;
+  return context.json({ path, token: data.token, upload_url: data.signedUrl, public_url: publicUrl });
 });
 
 sellersRoute.post("/:id/verification-upload", requireAuth, async (context) => {
@@ -1150,6 +1177,16 @@ sellersRoute.get("/:id", async (context) => {
     logo_url,
     facebook_url,
     tiktok_url,
+    etrust_id,
+    etrust_url,
+    website_url,
+    instagram_url,
+    whatsapp_url,
+    public_email,
+    shop_address,
+    opening_hours,
+    shop_lat,
+    shop_lng,
     created_at,
   } = profileResponse.data;
 
@@ -1164,6 +1201,16 @@ sellersRoute.get("/:id", async (context) => {
       logo_url,
       facebook_url,
       tiktok_url,
+      etrust_id,
+      etrust_url,
+      website_url,
+      instagram_url,
+      whatsapp_url,
+      public_email,
+      shop_address,
+      opening_hours,
+      shop_lat,
+      shop_lng,
       created_at,
       verification_status: engine.verification_status,
       verified_at:

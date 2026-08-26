@@ -8,6 +8,8 @@ import {
   Pencil,
   ShieldCheck,
   ShoppingBag,
+  Camera,
+  LocateFixed,
 } from "lucide-react";
 import type { SellerDashboardChecklist, SellerDashboardProfile } from "@mekha/types";
 
@@ -77,7 +79,36 @@ type EditForm = {
   district: string;
   facebook_url: string;
   tiktok_url: string;
+  logo_url: string;
+  etrust_id: string;
+  etrust_url: string;
+  website_url: string;
+  instagram_url: string;
+  whatsapp_url: string;
+  public_email: string;
+  shop_address: string;
+  opening_hours: string;
+  shop_lat: string;
+  shop_lng: string;
 };
+
+async function resizeShopPhoto(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas unsupported");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return await new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => blob ? resolve(blob) : reject(new Error("Photo resize failed")),
+      "image/webp",
+      0.86,
+    ),
+  );
+}
 
 export function SellerDashboardPage() {
   const navigate = useNavigate();
@@ -88,6 +119,7 @@ export function SellerDashboardPage() {
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [places, setPlaces] = useState<{
     provinces: Place[];
     districts: Place[];
@@ -150,6 +182,17 @@ export function SellerDashboardPage() {
       district: seller.district ?? "",
       facebook_url: seller.facebook_url ?? "",
       tiktok_url: seller.tiktok_url ?? "",
+      logo_url: seller.logo_url ?? "",
+      etrust_id: seller.etrust_id ?? "",
+      etrust_url: seller.etrust_url ?? "",
+      website_url: seller.website_url ?? "",
+      instagram_url: seller.instagram_url ?? "",
+      whatsapp_url: seller.whatsapp_url ?? "",
+      public_email: seller.public_email ?? "",
+      shop_address: seller.shop_address ?? "",
+      opening_hours: seller.opening_hours ?? "",
+      shop_lat: seller.shop_lat === null ? "" : String(seller.shop_lat),
+      shop_lng: seller.shop_lng === null ? "" : String(seller.shop_lng),
     });
     setEditing(true);
   }
@@ -157,20 +200,34 @@ export function SellerDashboardPage() {
   async function saveEdit(event: React.FormEvent, sellerId: string) {
     event.preventDefault();
     if (!form) return;
+    if (Boolean(form.shop_lat) !== Boolean(form.shop_lng)) {
+      setFormError("Enter both latitude and longitude, or leave both blank.");
+      return;
+    }
     setSaving(true);
     setFormError("");
     try {
       const token = await accessToken();
       if (!token) return;
-      const payload: Record<string, string> = {
+      const payload: Record<string, string | number | null> = {
         business_name_lao: form.business_name_lao,
-        description: form.description,
+        description: form.description || null,
         province: form.province,
         district: form.district,
       };
       if (form.business_name) payload.business_name = form.business_name;
-      if (form.facebook_url) payload.facebook_url = form.facebook_url;
-      if (form.tiktok_url) payload.tiktok_url = form.tiktok_url;
+      payload.facebook_url = form.facebook_url || null;
+      payload.tiktok_url = form.tiktok_url || null;
+      for (const key of ["logo_url", "etrust_id", "etrust_url", "website_url", "instagram_url", "whatsapp_url", "public_email", "shop_address", "opening_hours"] as const) {
+        payload[key] = form[key] || null;
+      }
+      if (form.shop_lat && form.shop_lng) {
+        payload.shop_lat = Number(form.shop_lat);
+        payload.shop_lng = Number(form.shop_lng);
+      } else if (!form.shop_lat && !form.shop_lng) {
+        payload.shop_lat = null;
+        payload.shop_lng = null;
+      }
       await apiRequest(`/v1/sellers/${sellerId}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
@@ -187,6 +244,47 @@ export function SellerDashboardPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function uploadShopPhoto(file: File | undefined, sellerId: string) {
+    if (!file || !form || !supabase) return;
+    if (!file.type.startsWith("image/")) return setFormError("Please choose an image file.");
+    setUploadingPhoto(true);
+    setFormError("");
+    try {
+      const blob = await resizeShopPhoto(file);
+      const token = await accessToken();
+      if (!token) return;
+      const signed = await apiRequest<{ path: string; token: string; public_url: string }>(
+        `/v1/sellers/${sellerId}/logo-upload`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ mime_type: blob.type }),
+        },
+      );
+      const uploaded = await supabase.storage.from("seller-assets").uploadToSignedUrl(
+        signed.path,
+        signed.token,
+        blob,
+        { contentType: blob.type },
+      );
+      if (uploaded.error) throw uploaded.error;
+      setForm((current) => current ? { ...current, logo_url: signed.public_url } : current);
+    } catch {
+      setFormError("Shop photo upload failed. Please try again.");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  function useShopLocation() {
+    if (!form || !navigator.geolocation) return setFormError("Location is not available on this device.");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => setForm({ ...form, shop_lat: String(coords.latitude), shop_lng: String(coords.longitude) }),
+      () => setFormError("Location permission was not granted."),
+      { enableHighAccuracy: true, timeout: 12_000 },
+    );
   }
 
   async function copyLink(url: string) {
@@ -330,6 +428,24 @@ export function SellerDashboardPage() {
             className="dashboard-edit-form"
             onSubmit={(event) => void saveEdit(event, seller.id)}
           >
+            <div className="shop-photo-editor mk-field--wide">
+              <div className="shop-photo-editor__preview">
+                <SellerAvatar logoUrl={form.logo_url || null} iconSize={34} />
+              </div>
+              <div>
+                <strong>Shop profile photo</strong>
+                <p>Square JPG, PNG, or WebP. Maximum source size 5 MB.</p>
+                <label className="mk-button mk-button--secondary">
+                  <Camera size={16} /> {uploadingPhoto ? "Uploading…" : "Choose photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingPhoto}
+                    onChange={(event) => void uploadShopPhoto(event.target.files?.[0], seller.id)}
+                  />
+                </label>
+              </div>
+            </div>
             <label className="mk-field">
               <span className="mk-field__label">ຊື່ຮ້ານພາສາລາວ *</span>
               <input
@@ -432,6 +548,52 @@ export function SellerDashboardPage() {
                 }
               />
             </label>
+            {([
+              ["etrust_id", "E-Trust ID", "e.g. ET-LAO-000123", "text"],
+              ["etrust_url", "E-Trust profile URL", "https://etrust-laos.com/app/verify/...", "url"],
+              ["website_url", "Website", "https://yourshop.com", "url"],
+              ["instagram_url", "Instagram", "https://instagram.com/...", "url"],
+              ["whatsapp_url", "WhatsApp link", "https://wa.me/85620...", "url"],
+              ["public_email", "Public email", "shop@example.com", "email"],
+              ["opening_hours", "Opening hours", "Mon–Sat, 08:00–18:00", "text"],
+            ] as const).map(([key, label, placeholder, type]) => (
+              <label className="mk-field" key={key}>
+                <span className="mk-field__label">{label}</span>
+                <input
+                  className="mk-input"
+                  type={type}
+                  maxLength={key === "public_email" ? 254 : 500}
+                  placeholder={placeholder}
+                  value={form[key]}
+                  onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+                />
+              </label>
+            ))}
+            <label className="mk-field mk-field--wide">
+              <span className="mk-field__label">Shop address / landmark</span>
+              <textarea
+                className="mk-input"
+                maxLength={300}
+                placeholder="Street, village, nearby landmark"
+                value={form.shop_address}
+                onChange={(event) => setForm({ ...form, shop_address: event.target.value })}
+              />
+            </label>
+            <div className="shop-location-editor mk-field--wide">
+              <div className="shop-location-editor__heading">
+                <div><strong>Shop map point</strong><p>Use your current position or enter coordinates.</p></div>
+                <button className="mk-button mk-button--secondary" type="button" onClick={useShopLocation}>
+                  <LocateFixed size={16} /> Use my location
+                </button>
+              </div>
+              <div className="shop-location-editor__coordinates">
+                <label className="mk-field"><span className="mk-field__label">Latitude</span><input className="mk-input" type="number" step="any" min="-90" max="90" value={form.shop_lat} onChange={(event) => setForm({ ...form, shop_lat: event.target.value })} /></label>
+                <label className="mk-field"><span className="mk-field__label">Longitude</span><input className="mk-input" type="number" step="any" min="-180" max="180" value={form.shop_lng} onChange={(event) => setForm({ ...form, shop_lng: event.target.value })} /></label>
+              </div>
+              {form.shop_lat && form.shop_lng && (
+                <iframe title="Shop map preview" loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(`${form.shop_lat},${form.shop_lng}`)}&z=16&output=embed`} />
+              )}
+            </div>
             {formError && (
               <p className="form-error mk-field--wide" role="alert">
                 {formError}

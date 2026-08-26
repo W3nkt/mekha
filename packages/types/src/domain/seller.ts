@@ -22,6 +22,16 @@ export type PublicSellerProfile = Pick<
   | "facebook_url"
   | "tiktok_url"
   | "created_at"
+  | "etrust_id"
+  | "etrust_url"
+  | "website_url"
+  | "instagram_url"
+  | "whatsapp_url"
+  | "public_email"
+  | "shop_address"
+  | "opening_hours"
+  | "shop_lat"
+  | "shop_lng"
 >;
 
 export type TrustSignal = {
@@ -78,6 +88,16 @@ export type SellerDashboardProfile = Pick<
   | "tiktok_url"
   | "verification_status"
   | "created_at"
+  | "etrust_id"
+  | "etrust_url"
+  | "website_url"
+  | "instagram_url"
+  | "whatsapp_url"
+  | "public_email"
+  | "shop_address"
+  | "opening_hours"
+  | "shop_lat"
+  | "shop_lng"
 > & {
   verified_at: string | null;
   subscription_plan: SubscriptionPlan;
