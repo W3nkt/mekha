@@ -11,7 +11,8 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
-import { VerifiedSealMark } from "../components/VerifiedBadge";
+import { VerifiedBadgeTrigger } from "../components/VerifiedBadge";
+import { developmentVerifiedAt } from "../lib/developmentVerification";
 
 export const detectSellerSearchType = (query: string): SellerSearch["type"] => {
   const value = query.trim();
@@ -28,18 +29,32 @@ const cautionLabels = {
 } as const;
 
 function SellerCard({ seller }: { seller: SellerSearchResult }) {
-  const verified =
-    seller.verification_status === "verified" || Boolean(seller.verified_at);
+  const verifiedAt = developmentVerifiedAt({
+    businessName: seller.business_name,
+    businessNameLao: seller.business_name_lao,
+    verifiedAt: seller.verified_at,
+  });
+  const verified = seller.verification_status === "verified" || Boolean(verifiedAt);
   return (
-    <Link className="seller-card" to={`/seller/${seller.id}`}>
-      {verified && <VerifiedSealMark className="seller-card__verified-seal" />}
-      <div className="seller-logo" aria-hidden="true">
+    <article className="seller-card">
+      <Link className="seller-logo" to={`/seller/${seller.id}`} aria-label={`View ${seller.business_name_lao || seller.business_name}`}>
         <SellerAvatar logoUrl={seller.logo_url} iconSize={24} />
-      </div>
+      </Link>
       <div className="seller-card__body">
         <div className="seller-card__heading">
           <div>
-            <h2>{seller.business_name_lao || seller.business_name}</h2>
+            <h2 className="verified-shop-name">
+              <Link className="seller-card__name-link" to={`/seller/${seller.id}`}>
+                {seller.business_name_lao || seller.business_name}
+              </Link>
+              {verified && verifiedAt && (
+                <VerifiedBadgeTrigger
+                  shopName={seller.business_name_lao || seller.business_name}
+                  verifiedAt={verifiedAt}
+                  profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
+                />
+              )}
+            </h2>
             {seller.business_name_lao && <p>{seller.business_name}</p>}
           </div>
           <TrustBadge
@@ -61,7 +76,7 @@ function SellerCard({ seller }: { seller: SellerSearchResult }) {
           </span>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
 

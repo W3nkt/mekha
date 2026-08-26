@@ -11,6 +11,7 @@ import type { SellerDashboardProfile } from "@mekha/types";
 import { apiRequest, ApiError } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import { VerifiedBadge } from "../components/VerifiedBadge";
+import { developmentVerifiedAt } from "../lib/developmentVerification";
 
 type Badge = {
   status: string;
@@ -80,10 +81,18 @@ export function DashboardTrustPage() {
     window.setTimeout(() => setCopied(false), 1800);
   }
 
+  const verifiedAt = seller
+    ? developmentVerifiedAt({
+        businessName: seller.business_name,
+        businessNameLao: seller.business_name_lao,
+        verifiedAt: seller.verified_at,
+      })
+    : null;
+  const isVerified =
+    seller?.verification_status === "verified" || Boolean(verifiedAt);
   const status = seller
-    ? (statusContent[seller.verification_status] ?? statusContent.unverified)
+    ? (statusContent[isVerified ? "verified" : seller.verification_status] ?? statusContent.unverified)
     : statusContent.unverified;
-  const isVerified = seller?.verification_status === "verified";
 
   return (
     <main className="page-enter trust-page">
@@ -140,10 +149,10 @@ export function DashboardTrustPage() {
                 <p>ນຳໄປໃຊ້ໃນໜ້າຮ້ານ ຫຼື ໂພສຂາຍສິນຄ້າ</p>
               </div>
             </div>
-            {isVerified && seller?.verified_at ? (
+            {isVerified && seller && verifiedAt ? (
               <VerifiedBadge
                 shopName={seller.business_name_lao || seller.business_name}
-                verifiedAt={seller.verified_at}
+                verifiedAt={verifiedAt}
                 profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
               />
             ) : (

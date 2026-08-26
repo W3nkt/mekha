@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
-import { Download, ShieldCheck } from "lucide-react";
+import { Check, Download, ShieldCheck, X } from "lucide-react";
 
 type VerifiedBadgeProps = { shopName: string; verifiedAt: string; profileUrl: string };
 const SIZE = 1200;
@@ -25,6 +26,59 @@ export function VerifiedSealMark({ className = "" }: { className?: string }) {
       <path d="m41 43 6 6 12-14" fill="none" stroke="#f6c94b" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       <text x="50" y="84" textAnchor="middle" fill="#173c35" fontFamily="Arial, sans-serif" fontSize="8" fontWeight="800" letterSpacing="1">MEKHA</text>
     </svg>
+  );
+}
+
+export function VerifiedBadgeTrigger(props: VerifiedBadgeProps) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        className="verified-name-check"
+        type="button"
+        aria-label={`View Mekha verification badge for ${props.shopName}`}
+        title="View verified badge"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        <Check aria-hidden="true" />
+      </button>
+      {open && createPortal(
+        <div className="verified-badge-modal" role="presentation" onMouseDown={() => setOpen(false)}>
+          <section
+            className="verified-badge-modal__dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Verified badge for ${props.shopName}`}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <button autoFocus className="verified-badge-modal__close" type="button" aria-label="Close badge" onClick={() => setOpen(false)}>
+              <X aria-hidden="true" />
+            </button>
+            <VerifiedBadge {...props} />
+          </section>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 

@@ -22,7 +22,8 @@ import { Link, useParams } from "react-router-dom";
 
 import { ApiError, apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
-import { VerifiedBadge, VerifiedSealMark } from "../components/VerifiedBadge";
+import { VerifiedBadgeTrigger } from "../components/VerifiedBadge";
+import { developmentVerifiedAt } from "../lib/developmentVerification";
 
 const cautionCopy = {
   low: "ຕ່ຳ",
@@ -153,6 +154,12 @@ export function SellerProfilePage() {
     );
 
   const seller = profile.data.data;
+  const verifiedAt = developmentVerifiedAt({
+    businessName: seller.business_name,
+    businessNameLao: seller.business_name_lao,
+    verifiedAt: seller.verified_at,
+  });
+  const isVerified = seller.verification_status === "verified" || Boolean(verifiedAt);
   const profileUrl = `${window.location.origin}/s/${seller.id}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`Check my seller profile: ${profileUrl}`)}`;
   const createQr = async () =>
@@ -170,7 +177,7 @@ export function SellerProfilePage() {
     link.download = `mekha-seller-${seller.id}-qr.png`;
     link.click();
   };
-  const verification = getVerification(seller.verification_status);
+  const verification = getVerification(isVerified ? "verified" : seller.verification_status);
   const verifiedReviews = seller.reviews.filter(
     (review) => review.verified_transaction,
   );
@@ -193,15 +200,21 @@ export function SellerProfilePage() {
   return (
     <article className="page-enter seller-profile-page">
       <header className="profile-identity">
-        {seller.verification_status === "verified" && (
-          <VerifiedSealMark className="profile-verified-seal" />
-        )}
         <div className="profile-avatar">
           <SellerAvatar logoUrl={seller.logo_url} />
         </div>
         <div className="profile-name">
           <p className="eyebrow">LaoTrust seller profile</p>
-          <h1>{seller.business_name_lao || seller.business_name}</h1>
+          <h1 className="verified-shop-name">
+            {seller.business_name_lao || seller.business_name}
+            {isVerified && verifiedAt && (
+              <VerifiedBadgeTrigger
+                shopName={seller.business_name_lao || seller.business_name}
+                verifiedAt={verifiedAt}
+                profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
+              />
+            )}
+          </h1>
           {seller.business_name_lao && <p>{seller.business_name}</p>}
         </div>
         <button
@@ -280,13 +293,6 @@ export function SellerProfilePage() {
               <span>ດາວໂຫລດ QR Code</span>
             </button>
           </div>
-        )}
-        {seller.verification_status === "verified" && seller.verified_at && (
-          <VerifiedBadge
-            shopName={seller.business_name_lao || seller.business_name}
-            verifiedAt={seller.verified_at}
-            profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
-          />
         )}
       </section>
 

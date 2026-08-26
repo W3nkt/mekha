@@ -13,9 +13,10 @@ import type { SellerDashboardChecklist, SellerDashboardProfile } from "@mekha/ty
 
 import { ApiError, apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
-import { VerifiedBadge, VerifiedSealMark } from "../components/VerifiedBadge";
+import { VerifiedBadge, VerifiedBadgeTrigger } from "../components/VerifiedBadge";
 import { supabase } from "../lib/supabase";
 import { getVerification } from "./seller-profile";
+import { developmentVerifiedAt } from "../lib/developmentVerification";
 
 const planLabel = { free: "Free", standard: "Standard", pro: "Pro" } as const;
 const badgeTone = {
@@ -211,8 +212,17 @@ export function SellerDashboardPage() {
   }
 
   const seller = profile.data.data;
-  const verification = getVerification(seller.verification_status);
-  const steps = buildChecklistSteps(seller.checklist);
+  const verifiedAt = developmentVerifiedAt({
+    businessName: seller.business_name,
+    businessNameLao: seller.business_name_lao,
+    verifiedAt: seller.verified_at,
+  });
+  const isVerified = seller.verification_status === "verified" || Boolean(verifiedAt);
+  const verification = getVerification(isVerified ? "verified" : seller.verification_status);
+  const steps = buildChecklistSteps({
+    ...seller.checklist,
+    verification_approved: isVerified,
+  });
   const doneCount = steps.filter((step) => step.done).length;
   const publicUrl = `${window.location.origin}/s/${seller.id}`;
   const stats = [
@@ -225,15 +235,21 @@ export function SellerDashboardPage() {
   return (
     <article className="page-enter dashboard-page">
       <header className="profile-identity">
-        {seller.verification_status === "verified" && (
-          <VerifiedSealMark className="profile-verified-seal" />
-        )}
         <div className="profile-avatar">
           <SellerAvatar logoUrl={seller.logo_url} />
         </div>
         <div className="profile-name">
           <p className="eyebrow">LaoTrust seller dashboard</p>
-          <h1>{seller.business_name_lao || seller.business_name}</h1>
+          <h1 className="verified-shop-name">
+            {seller.business_name_lao || seller.business_name}
+        {isVerified && verifiedAt && (
+              <VerifiedBadgeTrigger
+                shopName={seller.business_name_lao || seller.business_name}
+                verifiedAt={verifiedAt}
+                profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
+              />
+            )}
+          </h1>
         </div>
         <div className="dashboard-identity-actions">
           <span
@@ -460,10 +476,10 @@ export function SellerDashboardPage() {
             <Copy size={15} /> {copied ? "ສຳເນົາແລ້ວ!" : "ສຳເນົາ"}
           </button>
         </div>
-        {seller.verification_status === "verified" && seller.verified_at ? (
+        {isVerified && verifiedAt ? (
           <VerifiedBadge
             shopName={seller.business_name_lao || seller.business_name}
-            verifiedAt={seller.verified_at}
+            verifiedAt={verifiedAt}
             profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
           />
         ) : (
