@@ -127,8 +127,17 @@ export function BottomNav() {
       {loggedIn && pathname === "/dashboard/orders" && (
         <NavLink
           to="/dashboard/orders/new"
-          className="order-fab"
+          className="dashboard-fab"
           aria-label="ສ້າງຄຳສັ່ງໃໝ່"
+        >
+          <Plus size={25} aria-hidden="true" />
+        </NavLink>
+      )}
+      {loggedIn && pathname === "/dashboard/products" && (
+        <NavLink
+          to="/dashboard/products/new"
+          className="dashboard-fab"
+          aria-label="ເພີ່ມສິນຄ້າໃໝ່"
         >
           <Plus size={25} aria-hidden="true" />
         </NavLink>

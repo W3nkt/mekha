@@ -27,6 +27,7 @@ const DashboardTrustPage = lazyPage(() => import("./pages/dashboard-trust"), "Da
 const SellerDashboardPage = lazyPage(() => import("./pages/dashboard"), "SellerDashboardPage");
 const ProductFormPage = lazyPage(() => import("./pages/products"), "ProductFormPage");
 const ProductListPage = lazyPage(() => import("./pages/products"), "ProductListPage");
+const ProductDetailPage = lazyPage(() => import("./pages/products"), "ProductDetailPage");
 const OrderEntryPage = lazyPage(() => import("./pages/order-entry"), "OrderEntryPage");
 const OrderDetailPage = lazyPage(() => import("./pages/orders"), "OrderDetailPage");
 const OrderListPage = lazyPage(() => import("./pages/orders"), "OrderListPage");
@@ -58,7 +59,8 @@ export const router = createBrowserRouter([
       { path: "/dashboard", element: <SellerDashboardPage /> },
       { path: "/dashboard/products", element: <ProductListPage /> },
       { path: "/dashboard/products/new", element: <ProductFormPage /> },
-      { path: "/dashboard/products/:id", element: <ProductFormPage /> },
+      { path: "/dashboard/products/:id", element: <ProductDetailPage /> },
+      { path: "/dashboard/products/:id/edit", element: <ProductFormPage /> },
       { path: "/dashboard/orders", element: <OrderListPage /> },
       { path: "/dashboard/orders/new", element: <OrderEntryPage /> },
       { path: "/dashboard/orders/:id", element: <OrderDetailPage /> },

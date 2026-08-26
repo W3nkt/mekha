@@ -2,22 +2,49 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  ArrowLeft,
+  Boxes,
+  Calendar,
   Camera,
+  ChevronRight,
+  ImageOff,
   Minus,
   MoveLeft,
   MoveRight,
   Package,
+  Pencil,
   Plus,
   Search,
+  Sparkles,
+  Tag,
   Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 import type { Product } from "@mekha/types";
 
 import { ApiError, apiRequest } from "../lib/api";
 import { supabase } from "../lib/supabase";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 
 const MAX_PHOTOS = 3;
+
+const PHOTO_ACCENTS = [
+  { bg: "#eef2ff", fg: "#4f46e5" },
+  { bg: "#fdf2f8", fg: "#db2777" },
+  { bg: "#f0fdf4", fg: "#16a34a" },
+  { bg: "#fff7ed", fg: "#ea580c" },
+  { bg: "#f0f9ff", fg: "#0284c7" },
+  { bg: "#faf5ff", fg: "#9333ea" },
+];
+
+function accentFor(id: string) {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
+  }
+  return PHOTO_ACCENTS[hash % PHOTO_ACCENTS.length];
+}
 
 export function stockBadge(
   stockCount: number,
@@ -80,37 +107,44 @@ function ProductCard({
   onDelete,
 }: {
   product: Product;
-  onDelete: (id: string) => void;
+  onDelete: (product: Product) => void;
 }) {
   const badge = stockBadge(product.stock_count);
+  const accent = accentFor(product.id);
   return (
     <div className="product-card">
       <Link
         className="product-card__link"
         to={`/dashboard/products/${product.id}`}
       >
-        <div className="product-photo" aria-hidden="true">
+        <div
+          className="product-photo"
+          style={
+            product.photo_urls[0]
+              ? undefined
+              : { background: accent.bg, color: accent.fg }
+          }
+          aria-hidden="true"
+        >
           {product.photo_urls[0] ? (
             <img src={product.photo_urls[0]} alt="" />
           ) : (
-            <Package size={22} />
+            <Package size={24} />
           )}
         </div>
         <div className="product-card__body">
           <div className="product-card__heading">
             <h2>{product.name_lao || product.name}</h2>
+            <ChevronRight className="product-card__chevron" size={18} aria-hidden="true" />
+          </div>
+          <div className="product-meta">
+            <span className="product-meta__price">{product.price.toLocaleString()} ₭</span>
+            <span>ຄົງເຫຼືອ {product.stock_count} ຊິ້ນ</span>
             {badge && (
               <span className={`mk-stock-badge mk-stock-badge--${badge.tone}`}>
                 {badge.label}
               </span>
             )}
-          </div>
-          <div className="product-meta">
-            <span>ລາຄາ: {product.price.toLocaleString()} ₭</span>
-            {product.cost !== null && (
-              <span>ຕົ້ນທຶນ: {product.cost.toLocaleString()} ₭</span>
-            )}
-            <span>ຄົງເຫຼືອ: {product.stock_count} ຊິ້ນ</span>
           </div>
         </div>
       </Link>
@@ -118,7 +152,7 @@ function ProductCard({
         className="product-card__delete"
         type="button"
         aria-label="ລຶບສິນຄ້າ"
-        onClick={() => onDelete(product.id)}
+        onClick={() => onDelete(product)}
       >
         <Trash2 size={16} />
       </button>
@@ -126,9 +160,17 @@ function ProductCard({
   );
 }
 
+const STOCK_TABS = [
+  { key: "all", label: "ທັງໝົດ" },
+  { key: "low", label: "ໃກ້ໝົດ" },
+  { key: "out", label: "ໝົດແລ້ວ" },
+] as const;
+
 export function ProductListPage() {
   const accessToken = useSellerToken();
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<(typeof STOCK_TABS)[number]["key"]>("all");
+  const [pendingDelete, setPendingDelete] = useState<Product | null>(null);
 
   const products = useQuery({
     queryKey: ["seller-products"],
@@ -153,23 +195,35 @@ export function ProductListPage() {
 
   const list = products.data?.data ?? [];
   const needle = query.trim().toLowerCase();
-  const filtered = needle
+  const searched = needle
     ? list.filter((product) =>
         `${product.name} ${product.name_lao ?? ""}`
           .toLowerCase()
           .includes(needle),
       )
     : list;
+  const lowCount = list.filter((product) => stockBadge(product.stock_count)?.tone === "low").length;
+  const outCount = list.filter((product) => product.stock_count <= 0).length;
+  const filtered = searched.filter((product) => {
+    if (tab === "low") return stockBadge(product.stock_count)?.tone === "low";
+    if (tab === "out") return product.stock_count <= 0;
+    return true;
+  });
 
   return (
     <div className="page-enter product-list-page">
-      <header className="product-list-header">
-        <h1>ສິນຄ້າ ({list.length})</h1>
-        <Link className="mk-button mk-button--primary mk-button--nowrap" to="/dashboard/products/new">
-          <Plus size={18} /> ເພີ່ມສິນຄ້າ
-        </Link>
+      <header className="product-hero">
+        <div>
+          <p className="eyebrow">Seller OS</p>
+          <h1>ສິນຄ້າ ({list.length})</h1>
+          <p className="product-hero__intro">ຈັດການສິນຄ້າ ແລະ ຮູບພາບໃຫ້ເປັນມືອາຊີບ</p>
+        </div>
+        <span className="product-hero__icon" aria-hidden="true">
+          <Boxes size={26} />
+        </span>
       </header>
-      <label className="product-search-box">
+
+      <label className="seller-search-box products-search">
         <Search size={18} aria-hidden="true" />
         <input
           value={query}
@@ -177,6 +231,28 @@ export function ProductListPage() {
           placeholder="ຄົ້ນຫາສິນຄ້າ..."
         />
       </label>
+
+      <div className="product-tabs" role="tablist">
+        {STOCK_TABS.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            type="button"
+            aria-selected={t.key === tab}
+            className={`product-tab${t.key === tab ? " is-active" : ""}`}
+            onClick={() => setTab(t.key)}
+          >
+            {t.label}
+            {t.key === "low" && lowCount > 0 && (
+              <span className="product-tab__count">{lowCount}</span>
+            )}
+            {t.key === "out" && outCount > 0 && (
+              <span className="product-tab__count">{outCount}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
       {products.isLoading && (
         <div className="profile-loading skeleton" aria-label="ກຳລັງໂຫຼດ" />
       )}
@@ -186,7 +262,7 @@ export function ProductListPage() {
           <h2>{list.length === 0 ? "ຍັງບໍ່ມີສິນຄ້າ" : "ບໍ່ພົບສິນຄ້ານີ້"}</h2>
           {list.length === 0 && (
             <Link className="primary-link" to="/dashboard/products/new">
-              ເພີ່ມສິນຄ້າທຳອິດ
+              <Plus size={18} aria-hidden="true" /> ເພີ່ມສິນຄ້າທຳອິດ
             </Link>
           )}
         </div>
@@ -197,12 +273,238 @@ export function ProductListPage() {
             <ProductCard
               key={product.id}
               product={product}
-              onDelete={(id) => void remove(id)}
+              onDelete={setPendingDelete}
             />
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="ລຶບສິນຄ້ານີ້ບໍ?"
+        description={
+          pendingDelete
+            ? `"${pendingDelete.name_lao || pendingDelete.name}" ຈະຖືກລຶບຖາວອນ ແລະ ຈະບໍ່ສະແດງໃຫ້ຜູ້ຊື້ເຫັນອີກ`
+            : undefined
+        }
+        confirmLabel="ລຶບສິນຄ້າ"
+        cancelLabel="ຍົກເລີກ"
+        tone="danger"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const target = pendingDelete;
+          setPendingDelete(null);
+          if (target) void remove(target.id);
+        }}
+      />
     </div>
+  );
+}
+
+function ProductGallery({ photos, name }: { photos: string[]; name: string }) {
+  const [active, setActive] = useState(0);
+
+  if (photos.length === 0) {
+    return (
+      <div className="product-gallery">
+        <div className="product-gallery__main product-gallery__main--empty">
+          <ImageOff size={38} aria-hidden="true" />
+          <span>ຍັງບໍ່ມີຮູບພາບ</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="product-gallery">
+      <div className="product-gallery__main">
+        <img src={photos[active]} alt={name} />
+        <span className="product-gallery__ai-chip">
+          <Sparkles size={13} aria-hidden="true" /> AI Studio · ໄວໆນີ້
+        </span>
+      </div>
+      {photos.length > 1 && (
+        <div className="product-gallery__dots" aria-hidden="true">
+          {photos.map((_, index) => (
+            <span
+              key={index}
+              className={`product-gallery__dot${index === active ? " is-active" : ""}`}
+            />
+          ))}
+        </div>
+      )}
+      {photos.length > 1 && (
+        <div className="product-gallery__thumbs">
+          {photos.map((url, index) => (
+            <button
+              key={url}
+              type="button"
+              aria-label={`ເບິ່ງຮູບທີ ${index + 1}`}
+              className={`product-gallery__thumb${index === active ? " is-active" : ""}`}
+              onClick={() => setActive(index)}
+            >
+              <img src={url} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ProductDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const accessToken = useSellerToken();
+  const [pendingDelete, setPendingDelete] = useState(false);
+  const [error, setError] = useState("");
+
+  const products = useQuery({
+    queryKey: ["seller-products"],
+    queryFn: async () => {
+      const token = await accessToken();
+      if (!token) throw new ApiError("Unauthorized", 401, "UNAUTHORIZED");
+      return apiRequest<{ data: Product[] }>("/v1/products", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    },
+  });
+
+  const product = products.data?.data.find((item) => item.id === id) ?? null;
+
+  async function remove() {
+    if (!id) return;
+    setError("");
+    try {
+      const token = await accessToken();
+      if (!token) return;
+      await apiRequest(`/v1/products/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      navigate("/dashboard/products");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "ລຶບສິນຄ້າບໍ່ສຳເລັດ");
+    }
+  }
+
+  if (products.isLoading) {
+    return <div className="profile-loading skeleton" aria-label="ກຳລັງໂຫຼດ" />;
+  }
+
+  if (!product) {
+    return (
+      <div className="page-enter product-detail-page">
+        <p className="form-error">ບໍ່ພົບສິນຄ້ານີ້</p>
+        <Link className="text-link" to="/dashboard/products">
+          <ArrowLeft size={16} aria-hidden="true" /> ກັບໄປລາຍການສິນຄ້າ
+        </Link>
+      </div>
+    );
+  }
+
+  const badge = stockBadge(product.stock_count);
+  const margin = profitMargin(product.price, product.cost);
+
+  return (
+    <article className="page-enter product-detail-page">
+      <header className="product-detail__header">
+        <Link className="product-detail__icon-btn" to="/dashboard/products" aria-label="ກັບຄືນ">
+          <ArrowLeft size={20} />
+        </Link>
+        <Link
+          className="product-detail__icon-btn"
+          to={`/dashboard/products/${product.id}/edit`}
+          aria-label="ແກ້ໄຂສິນຄ້າ"
+        >
+          <Pencil size={17} />
+        </Link>
+      </header>
+
+      <ProductGallery photos={product.photo_urls} name={product.name_lao || product.name} />
+
+      <div className="product-detail__body">
+        <div className="product-detail__title">
+          <div>
+            <p className="eyebrow">ສິນຄ້າ</p>
+            <h1>{product.name_lao || product.name}</h1>
+            {product.name_lao && product.name_lao !== product.name && (
+              <p className="product-detail__subname">{product.name}</p>
+            )}
+          </div>
+          {badge && (
+            <span className={`mk-stock-badge mk-stock-badge--${badge.tone}`}>{badge.label}</span>
+          )}
+        </div>
+
+        <div className="product-detail__price-row">
+          <span className="product-detail__price">{product.price.toLocaleString()} ₭</span>
+          <span className="product-detail__stock">ຄົງເຫຼືອ {product.stock_count} ຊິ້ນ</span>
+        </div>
+
+        {product.sku && (
+          <p className="product-detail__sku">
+            <Tag size={14} aria-hidden="true" /> {product.sku}
+          </p>
+        )}
+
+        <section className="product-detail__panel">
+          <p className="eyebrow">
+            <Wallet size={13} aria-hidden="true" /> ຂໍ້ມູນສ່ວນຕົວ (ຜູ້ຊື້ບໍ່ເຫັນ)
+          </p>
+          <div className="product-detail__panel-row">
+            <span>ຕົ້ນທຶນ</span>
+            <strong>{product.cost !== null ? `${product.cost.toLocaleString()} ₭` : "—"}</strong>
+          </div>
+          {margin && (
+            <div className="product-detail__panel-row">
+              <span>ກຳໄລ</span>
+              <strong className="product-detail__margin">
+                {margin.percent}% · {margin.perUnit.toLocaleString()} ₭ ຕໍ່ຊິ້ນ
+              </strong>
+            </div>
+          )}
+        </section>
+
+        <p className="product-detail__meta">
+          <Calendar size={13} aria-hidden="true" /> ເພີ່ມເມື່ອ{" "}
+          {new Date(product.created_at).toLocaleDateString("lo-LA")}
+        </p>
+
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+
+      <footer className="product-detail-actions">
+        <Link className="mk-button mk-button--primary" to={`/dashboard/products/${product.id}/edit`}>
+          <Pencil size={16} /> ແກ້ໄຂສິນຄ້າ
+        </Link>
+        <button
+          className="mk-button mk-button--ghost"
+          type="button"
+          onClick={() => setPendingDelete(true)}
+        >
+          <Trash2 size={16} /> ລຶບສິນຄ້າ
+        </button>
+      </footer>
+
+      <ConfirmDialog
+        open={pendingDelete}
+        title="ລຶບສິນຄ້ານີ້ບໍ?"
+        description={`"${product.name_lao || product.name}" ຈະຖືກລຶບຖາວອນ ແລະ ຈະບໍ່ສະແດງໃຫ້ຜູ້ຊື້ເຫັນອີກ`}
+        confirmLabel="ລຶບສິນຄ້າ"
+        cancelLabel="ຍົກເລີກ"
+        tone="danger"
+        onCancel={() => setPendingDelete(false)}
+        onConfirm={() => {
+          setPendingDelete(false);
+          void remove();
+        }}
+      />
+    </article>
   );
 }
 
@@ -319,14 +621,15 @@ export function ProductFormPage() {
           headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify(payload),
         });
+        navigate(`/dashboard/products/${id}`);
       } else {
-        await apiRequest("/v1/products", {
+        const created = await apiRequest<{ data: Product }>("/v1/products", {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
           body: JSON.stringify(payload),
         });
+        navigate(`/dashboard/products/${created.data.id}`);
       }
-      navigate("/dashboard/products");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "ບັນທຶກສິນຄ້າບໍ່ສຳເລັດ");
     } finally {
@@ -335,6 +638,7 @@ export function ProductFormPage() {
   }
 
   const margin = profitMargin(Number(price) || 0, cost.trim() ? Number(cost) : null);
+  const cancelTo = isEdit ? `/dashboard/products/${id}` : "/dashboard/products";
 
   return (
     <div className="page-enter product-form-page">
@@ -391,6 +695,10 @@ export function ProductFormPage() {
             </label>
           )}
         </div>
+        <p className="product-photo-field__hint">
+          <Sparkles size={13} aria-hidden="true" /> ຖ່າຍຮູບຮອບສິນຄ້າ (360°) — ໄວໆນີ້ AI ຈະຊ່ວຍລຶບພື້ນຫຼັງ
+          ແລະ ສ້າງວິດີໂອໂຄສະນາໃຫ້ອັດຕະໂນມັດ
+        </p>
       </div>
       <form className="product-form" onSubmit={(event) => void submit(event)}>
         <label className="mk-field mk-field--wide">
@@ -471,7 +779,7 @@ export function ProductFormPage() {
           <button className="mk-button mk-button--primary" disabled={saving}>
             {saving ? "ກຳລັງບັນທຶກ…" : "ບັນທຶກສິນຄ້າ"}
           </button>
-          <Link className="mk-button mk-button--ghost" to="/dashboard/products">
+          <Link className="mk-button mk-button--ghost" to={cancelTo}>
             ຍົກເລີກ
           </Link>
         </div>
