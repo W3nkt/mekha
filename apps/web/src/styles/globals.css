@@ -2006,6 +2006,50 @@ p {
   background: var(--neutral-100);
   border-radius: 10px;
 }
+.verified-badge-tool {
+  display: grid;
+  grid-template-columns: minmax(240px, 360px) 1fr;
+  gap: 28px;
+  align-items: center;
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #d9e3dc;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #f8faf8, #eef3ef);
+}
+.verified-badge-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.verified-badge-details {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  align-content: center;
+}
+.verified-badge-details > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #245846;
+  font-weight: 700;
+}
+.verified-badge-details code {
+  display: block;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  color: #52645c;
+  font-size: 11px;
+  line-height: 1.6;
+  background: #fff;
+  border: 1px solid #d9e3dc;
+  border-radius: 8px;
+}
+.verified-badge-details .mk-button {
+  justify-self: start;
+}
 @media (max-width: 620px) {
   .dashboard-identity-actions {
     grid-column: 1 / -1;
@@ -2024,6 +2068,9 @@ p {
   }
   .dashboard-checklist__step {
     align-items: flex-start;
+  }
+  .verified-badge-tool {
+    grid-template-columns: 1fr;
   }
 }
 .product-list-page,

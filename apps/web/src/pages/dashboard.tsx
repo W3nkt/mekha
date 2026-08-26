@@ -13,6 +13,7 @@ import type { SellerDashboardChecklist, SellerDashboardProfile } from "@mekha/ty
 
 import { ApiError, apiRequest } from "../lib/api";
 import { SellerAvatar } from "../components/SellerAvatar";
+import { VerifiedBadge } from "../components/VerifiedBadge";
 import { supabase } from "../lib/supabase";
 import { getVerification } from "./seller-profile";
 
@@ -456,9 +457,17 @@ export function SellerDashboardPage() {
             <Copy size={15} /> {copied ? "ສຳເນົາແລ້ວ!" : "ສຳເນົາ"}
           </button>
         </div>
-        <p className="dashboard-share__placeholder">
-          ລະຫັດ QR ແລະ ປ້າຍຄວາມໜ້າເຊື່ອຖືສຳລັບດາວໂຫລດ ຈະມາໃນໄວໆນີ້.
-        </p>
+        {seller.verification_status === "verified" && seller.verified_at ? (
+          <VerifiedBadge
+            shopName={seller.business_name_lao || seller.business_name}
+            verifiedAt={seller.verified_at}
+            profileUrl={`https://etrust-laos.com/app/verify/${seller.id}`}
+          />
+        ) : (
+          <p className="dashboard-share__placeholder">
+            The downloadable Mekha badge becomes available after verification is approved.
+          </p>
+        )}
       </section>
 
       <footer className="profile-actions">

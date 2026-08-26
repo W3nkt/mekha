@@ -154,7 +154,7 @@ sellersRoute.get("/me", requireAuth, async (context) => {
         .maybeSingle(),
       supabase
         .from("seller_verifications")
-        .select("id", { count: "exact", head: true })
+        .select("status,reviewed_at")
         .eq("seller_id", seller.id),
       supabase
         .from("orders")
@@ -185,7 +185,7 @@ sellersRoute.get("/me", requireAuth, async (context) => {
       subscription_plan: subscription.data?.plan ?? "free",
       checklist: {
         profile_created: true,
-        verification_submitted: (verifications.count ?? 0) > 0,
+        verification_submitted: (verifications.data?.length ?? 0) > 0,
         verification_approved: seller.verification_status === "verified",
         first_order_created: (anyOrders.count ?? 0) > 0,
       },
@@ -195,6 +195,12 @@ sellersRoute.get("/me", requireAuth, async (context) => {
         mtd_revenue: 0,
         total_customers: customers.count ?? 0,
       },
+      verified_at:
+        verifications.data
+          ?.filter((item) => item.status === "approved" && item.reviewed_at)
+          .map((item) => item.reviewed_at as string)
+          .sort()
+          .at(-1) ?? null,
     },
   });
 });
@@ -1140,6 +1146,12 @@ sellersRoute.get("/:id", async (context) => {
       tiktok_url,
       created_at,
       verification_status: engine.verification_status,
+      verified_at:
+        (verifications.data ?? [])
+          .filter((item) => item.status === "approved" && item.reviewed_at)
+          .map((item) => item.reviewed_at as string)
+          .sort()
+          .at(-1) ?? null,
       caution_level: engine.caution_level,
       trust_signals: engine.signals,
       ...engine.stats,

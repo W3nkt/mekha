@@ -32,6 +32,7 @@ export type TrustSignal = {
 };
 
 export type SellerTrustProfile = PublicSellerProfile & {
+  verified_at: string | null;
   caution_level: CautionLevel;
   trust_signals: TrustSignal[];
   verified_order_count: number;
@@ -78,6 +79,7 @@ export type SellerDashboardProfile = Pick<
   | "verification_status"
   | "created_at"
 > & {
+  verified_at: string | null;
   subscription_plan: SubscriptionPlan;
   checklist: SellerDashboardChecklist;
   stats: SellerDashboardStats;
