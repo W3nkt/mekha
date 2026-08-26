@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Printer, Search } from "lucide-react";
+import { Check, ChevronRight, Clock3, MapPin, Package, Phone, Printer, Search, Truck, UserRound } from "lucide-react";
 import { OrderStatusBadge, AddressDisplay, Button } from "@mekha/ui";
 import type { OrderStatus } from "@mekha/types";
 
@@ -123,11 +123,13 @@ export function OrderListPage() {
   return (
     <div className="page-enter dashboard-page orders-page">
       {labels && <LabelPrintSheet labels={labels} onClose={() => setLabels(null)} />}
-      <header className="profile-identity">
-        <div className="profile-name">
+      <header className="orders-hero">
+        <div>
           <p className="eyebrow">Seller OS</p>
           <h1>ຄຳສັ່ງທັງໝົດ ({orders.data?.total ?? 0})</h1>
+          <p className="orders-hero__intro">Manage, pack and track every delivery in one place.</p>
         </div>
+        <span className="orders-hero__icon" aria-hidden="true"><Package size={27} /></span>
       </header>
 
       <label className="seller-search-box orders-search">
@@ -185,7 +187,7 @@ export function OrderListPage() {
 
       <div className="order-list">
         {orders.data?.data.map((order) => (
-          <div className="order-card" key={order.id}>
+          <div className={`order-card order-card--${order.status}`} key={order.id}>
             <input
               type="checkbox"
               aria-label={`ເລືອກ ${order.friendly_id}`}
@@ -194,21 +196,24 @@ export function OrderListPage() {
             />
             <Link to={`/dashboard/orders/${order.id}`} className="order-card__body">
               <div className="order-card__head">
+                <span className="order-card__package" aria-hidden="true"><Package size={19} /></span>
                 <strong>{order.friendly_id}</strong>
                 <span className="order-card__payment">
                   {order.payment_method === "cod" ? "COD" : order.payment_method}
                 </span>
                 <OrderStatusBadge status={order.status} />
+                <ChevronRight className="order-card__chevron" size={18} aria-hidden="true" />
               </div>
               <p className="order-card__customer">
-                {order.customer?.name ?? "—"} · {order.customer?.phone ?? "—"}
+                <span><UserRound size={14} /> {order.customer?.name ?? "—"}</span>
+                <span><Phone size={14} /> {order.customer?.phone ?? "—"}</span>
               </p>
               <p className="order-card__items">
                 {order.items.map((item) => `${item.product_name} ×${item.quantity}`).join(", ")}
               </p>
               <div className="order-card__foot">
                 <strong>{currency(order.amount)}</strong>
-                <span>{timeAgo(order.created_at)}</span>
+                <span><Clock3 size={13} /> {timeAgo(order.created_at)}</span>
               </div>
             </Link>
           </div>
@@ -311,8 +316,8 @@ export function OrderDetailPage() {
   return (
     <article className="page-enter dashboard-page order-detail">
       {labels && <LabelPrintSheet labels={labels} onClose={() => setLabels(null)} />}
-      <header className="profile-identity">
-        <div className="profile-name">
+      <header className="order-detail__header">
+        <div>
           <p className="eyebrow">ORDER</p>
           <h1>{data.friendly_id}</h1>
         </div>
@@ -320,13 +325,18 @@ export function OrderDetailPage() {
       </header>
 
       {!["returned", "disputed", "settled"].includes(data.status) && (
-        <ol className="order-timeline">
-          {STEPS.map((step, index) => (
-            <li key={step} className={index <= currentIndex ? "is-done" : ""}>
-              {step}
-            </li>
-          ))}
-        </ol>
+        <section className="shipment-visual" aria-label="Shipment progress">
+          <div className="shipment-visual__meta">
+            <div><span>Logistics status</span><strong>{data.status}</strong></div>
+            <div><span>Courier</span><strong>{data.courier ?? "Mekha Delivery"}</strong></div>
+          </div>
+          <div className="shipment-route" aria-hidden="true">
+            <span className="shipment-route__pin"><MapPin size={18} /></span>
+            <span className="shipment-route__line" />
+            <span className="shipment-route__truck"><Truck size={28} /></span>
+            <span className="shipment-route__pin shipment-route__pin--end"><MapPin size={22} /></span>
+          </div>
+        </section>
       )}
 
       {error && (
@@ -368,6 +378,27 @@ export function OrderDetailPage() {
           <p>
             {data.courier} {data.tracking_number}
           </p>
+        </section>
+      )}
+
+      {!["returned", "disputed"].includes(data.status) && (
+        <section className="logistics-progress">
+          <div className="logistics-progress__heading">
+            <div><p className="eyebrow">TRACKING TIMELINE</p><h2>Logistics progress</h2></div>
+            <Truck size={22} aria-hidden="true" />
+          </div>
+          <ol className="order-timeline order-timeline--vertical">
+            {STEPS.map((step, index) => {
+              const done = index <= currentIndex;
+              const active = index === currentIndex;
+              return (
+                <li key={step} className={`${done ? "is-done" : ""}${active ? " is-active" : ""}`}>
+                  <span className="order-timeline__marker" aria-hidden="true">{done ? <Check size={13} /> : null}</span>
+                  <div><strong>{step}</strong><small>{active ? "Current logistics status" : done ? "Completed" : "Waiting for update"}</small></div>
+                </li>
+              );
+            })}
+          </ol>
         </section>
       )}
 
