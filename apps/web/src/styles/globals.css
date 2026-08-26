@@ -3459,6 +3459,13 @@ p {
   border-radius: 18px;
   box-shadow: 0 12px 28px rgb(16 60 40 / 20%);
 }
+.order-logistics-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.order-logistics-panel .shipment-visual,
+.order-logistics-panel .logistics-progress { margin: 0; }
 .shipment-visual__meta { display: flex; justify-content: space-between; gap: 18px; }
 .shipment-visual__meta div { display: grid; gap: 1px; }
 .shipment-visual__meta div:last-child { text-align: right; }
@@ -3547,9 +3554,11 @@ p {
 @media (min-width: 760px) {
   .orders-page .order-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .order-detail { display: grid; grid-template-columns: 1.05fr .95fr; gap: 10px; align-items: start; }
-  .order-detail__header, .shipment-visual, .order-detail > .form-error, .order-detail-actions { grid-column: 1 / -1; }
+  .order-detail__header, .shipment-visual, .order-detail > .form-error, .order-detail-actions, .order-logistics-panel { grid-column: 1 / -1; }
   .order-detail .dashboard-section { margin-top: 0; }
-  .logistics-progress { grid-column: 2; grid-row: 3 / span 3; margin-top: 0; }
+  .order-logistics-panel { grid-template-columns: 1.05fr .95fr; align-items: stretch; }
+  .order-logistics-panel .shipment-visual,
+  .order-logistics-panel .logistics-progress { height: 100%; }
 }
 @media (max-width: 560px) {
   .app-main { padding-inline: 14px; }

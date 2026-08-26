@@ -324,21 +324,6 @@ export function OrderDetailPage() {
         <OrderStatusBadge status={data.status} />
       </header>
 
-      {!["returned", "disputed", "settled"].includes(data.status) && (
-        <section className="shipment-visual" aria-label="Shipment progress">
-          <div className="shipment-visual__meta">
-            <div><span>Logistics status</span><strong>{data.status}</strong></div>
-            <div><span>Courier</span><strong>{data.courier ?? "Mekha Delivery"}</strong></div>
-          </div>
-          <div className="shipment-route" aria-hidden="true">
-            <span className="shipment-route__pin"><MapPin size={18} /></span>
-            <span className="shipment-route__line" />
-            <span className="shipment-route__truck"><Truck size={28} /></span>
-            <span className="shipment-route__pin shipment-route__pin--end"><MapPin size={22} /></span>
-          </div>
-        </section>
-      )}
-
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -382,23 +367,37 @@ export function OrderDetailPage() {
       )}
 
       {!["returned", "disputed"].includes(data.status) && (
-        <section className="logistics-progress">
-          <div className="logistics-progress__heading">
-            <div><p className="eyebrow">TRACKING TIMELINE</p><h2>Logistics progress</h2></div>
-            <Truck size={22} aria-hidden="true" />
+        <section className="order-logistics-panel" aria-label="Logistics status and tracking timeline">
+          <div className="shipment-visual" aria-label="Shipment progress">
+            <div className="shipment-visual__meta">
+              <div><span>Logistics status</span><strong>{data.status}</strong></div>
+              <div><span>Courier</span><strong>{data.courier ?? "Mekha Delivery"}</strong></div>
+            </div>
+            <div className="shipment-route" aria-hidden="true">
+              <span className="shipment-route__pin"><MapPin size={18} /></span>
+              <span className="shipment-route__line" />
+              <span className="shipment-route__truck"><Truck size={28} /></span>
+              <span className="shipment-route__pin shipment-route__pin--end"><MapPin size={22} /></span>
+            </div>
           </div>
-          <ol className="order-timeline order-timeline--vertical">
-            {STEPS.map((step, index) => {
-              const done = index <= currentIndex;
-              const active = index === currentIndex;
-              return (
-                <li key={step} className={`${done ? "is-done" : ""}${active ? " is-active" : ""}`}>
-                  <span className="order-timeline__marker" aria-hidden="true">{done ? <Check size={13} /> : null}</span>
-                  <div><strong>{step}</strong><small>{active ? "Current logistics status" : done ? "Completed" : "Waiting for update"}</small></div>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="logistics-progress">
+            <div className="logistics-progress__heading">
+              <div><p className="eyebrow">TRACKING TIMELINE</p><h2>Logistics progress</h2></div>
+              <Truck size={22} aria-hidden="true" />
+            </div>
+            <ol className="order-timeline order-timeline--vertical">
+              {STEPS.map((step, index) => {
+                const done = index <= currentIndex;
+                const active = index === currentIndex;
+                return (
+                  <li key={step} className={`${done ? "is-done" : ""}${active ? " is-active" : ""}`}>
+                    <span className="order-timeline__marker" aria-hidden="true">{done ? <Check size={13} /> : null}</span>
+                    <div><strong>{step}</strong><small>{active ? "Current logistics status" : done ? "Completed" : "Waiting for update"}</small></div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </section>
       )}
 

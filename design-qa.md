@@ -1,10 +1,10 @@
 # Design QA
 
-- Source visual truth: `C:\Users\ckate\AppData\Local\Temp\codex-clipboard-L4Ogdh.png`
+- Source visual truth: `C:\Users\ckate\AppData\Local\Temp\codex-clipboard-mxMePo.png`
 - Implementation: `apps/web/src/pages/orders.tsx` and `apps/web/src/styles/globals.css`
 - Intended viewport: responsive mobile (reference) and desktop web
 - Source pixels: 1200 × 900; implementation CSS viewport: responsive; density normalization: not available
-- State: authenticated seller Order list and Order Details
+- State: authenticated seller Order Details with anousith / MOCK tracking card
 
 ## Evidence
 
@@ -15,7 +15,7 @@ No valid full-view or focused-region visual comparison can therefore be recorded
 ## Findings
 
 - [P2] Browser visual comparison unavailable
-  - Location: Order list and Order Details routes.
+  - Location: logistics module beneath the Order Details courier/tracking card.
   - Evidence: source image is available; authenticated browser render is not.
   - Impact: exact spacing, line wrapping, and same-viewport fidelity cannot be confirmed visually.
   - Fix: capture both authenticated routes at mobile and desktop widths and compare them with the reference.
@@ -30,8 +30,7 @@ No valid full-view or focused-region visual comparison can therefore be recorded
 
 ## Implementation checklist
 
-- Capture authenticated Order list at mobile and desktop widths.
-- Capture an in-transit Order Details state at matching widths.
+- Capture an authenticated in-transit Order Details state at mobile and desktop widths.
 - Compare source and implementation in one visual input and resolve any P1/P2 differences.
 
 ## Comparison history
