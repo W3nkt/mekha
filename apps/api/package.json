@@ -17,7 +17,7 @@
     "@mekha/types": "workspace:*",
     "@mekha/utils": "workspace:*",
     "@supabase/supabase-js": "^2.112.3",
-    "hono": "^4.13.2",
+    "hono": "^4.13.26",
     "zod": "^4.4.3"
   },
   "devDependencies": {
